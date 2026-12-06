@@ -1,0 +1,16 @@
+{
+  "name": "Rescue The Girl",
+  "short_name": "Rescue",
+  "description": "A paper-sketch slingshot puzzle. 150 levels.",
+  "start_url": "./index.html?src=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#f7f3e8",
+  "background_color": "#f7f3e8",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
