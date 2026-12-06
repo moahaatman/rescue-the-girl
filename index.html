@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Rescue The Girl - ladder prototype</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#f7f3e8">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Rescue">
 <style>
   html,body{margin:0;height:100%;background:#22201c;overflow:hidden;
     -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -358,12 +364,19 @@ window.addEventListener('keydown',function(e){
   if(e.key==='r'){ loadLevel(idx); }
 });
 
-fetch('levels.json?v=3').then(function(r){return r.json();}).then(function(d){
+fetch('levels.json?v=4').then(function(r){return r.json();}).then(function(d){
   D=d; resize(); loadLevel(0); requestAnimationFrame(frame);
 }).catch(function(e){
   msg.textContent='could not load levels.json: '+e;
 });
 resize();
+if('serviceWorker' in navigator){
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('sw.js').then(function(reg){
+      reg.update();
+    }).catch(function(e){ /* offline support is optional; the game still runs */ });
+  });
+}
 </script>
 </body>
 </html>
