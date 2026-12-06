@@ -4,12 +4,12 @@ A paper-sketch slingshot puzzle game for Android. Hand-drawn ink on paper, 150 l
 
 ## Download
 
-Grab `PaperGirl-1.0.5-fix8-universal.apk` from this repository (top of the file list).
+Grab `PaperGirl-1.0.5-fix9-universal.apk` from this repository (top of the file list).
 
 - Android 7.0 (API 24) or newer
 - 64-bit and 32-bit devices: this one build contains both arm64-v8a and armeabi-v7a
 - If you still have `1.0.4` installed, uninstall it first: that build was signed with a different key, so Android will refuse the update. Every `1.0.5` build is signed with the same key, so they update over each other with no uninstall.
-- Verified package: 21,671,375 bytes, sha256 `5ebb6a9df435524b37ad3950271f1972c02c988e81f8ace2ae43065d513d7969`, versionName `1.0.5-fix8`, versionCode 13.
+- Verified package: 21,671,103 bytes, sha256 `4ded5328dfacd2b32da88421e9ffb70476ce4e41b7676ad77913d42fd0a3307e`, versionName `1.0.5-fix9`, versionCode 14.
 
 ## How to play
 
@@ -30,6 +30,7 @@ Grab `PaperGirl-1.0.5-fix8-universal.apk` from this repository (top of the file 
 | 1.0.5-fix6 | buttons, level counter, the beat after the win |
 | 1.0.5-fix7 | first break effect, hit stop, dust, screen shake, girl recoil |
 | 1.0.5-fix8 | bars tear into 3 to 5 pieces that stay on the page, slow motion after the hit, and the black screen before the intro is gone |
+| 1.0.5-fix9 | levels can now demand that a breakable wall is smashed by the same shot that frees the girl, and moving obstacles cross the line of fire on 64 of the 150 levels |
 
 ## Credits
 
