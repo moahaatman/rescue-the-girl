@@ -72,6 +72,11 @@ function stepSim(b,L,cage){
     z=L.zones[i];
     if(z[0]<=b.x&&b.x<=z[0]+z[2]&&z[1]<=b.y&&b.y<=z[1]+z[3]){
       if(z[4]===0){ b.vx+=z[5]*DT; }
+      else if(z[4]===2){
+        var mx0=z[0]+z[2]/2, my0=z[1]+z[3]/2;
+        var ddx=mx0-b.x, ddy=my0-b.y, dd=Math.sqrt(ddx*ddx+ddy*ddy);
+        if(dd>1){ var acc=z[5]; b.vx+=acc*ddx/dd*DT; b.vy+=acc*ddy/dd*DT; }
+      }
       else { b.dead=true; b.result='hazard'; b.done=true; return; }
     }
   }
@@ -88,8 +93,10 @@ function stepSim(b,L,cage){
         if(w[4]===1&&imp>260){
           b.broken[i]=1; b.vx*=0.62; b.vy*=0.62;
           if(L.rope===i && cage && !cage.falling){ cage.falling=true; cage.vy=0; }
+          if(L.pulley && L.pulley.trigger===i && cage && cage.pulleyT===null){ cage.pulleyT=0; }
         }
         if(w[4]===3){ b.dead=true; b.result='hazard'; b.done=true; return; }
+        if(w[4]===4){ b.vx+=(w[5]||0); b.vy+=(w[6]||-620); }
       }
     }
     for(i=0;i<L.movers.length;i++){
@@ -118,6 +125,14 @@ function stepSim(b,L,cage){
 }
 
 function cageStep(cage,L,dt){
+  if(L.pulley && cage.pulleyT!==null && cage.pulleyT!==undefined){
+    var P=L.pulley, dur=P.dur||0.7;
+    cage.pulleyT=Math.min(dur, cage.pulleyT+dt);
+    var k=cage.pulleyT/dur;
+    cage.x=cage.x0+P.dx*k; cage.y=cage.y0+P.dy*k;
+    if(cage.pulleyT>=dur) cage.pulleyT=-1;
+    return;
+  }
   if(!cage.falling||cage.rested) return;
   cage.vy+=GRAV*dt;
   cage.y+=cage.vy*dt;
@@ -132,7 +147,8 @@ function cageStep(cage,L,dt){
 }
 
 function simulate(L,angle,power,recordPath){
-  var cage={x:L.cage[0],y:L.cage[1],w:L.cage[2],h:L.cage[3],hp:L.cage[4],falling:false,rested:false,vy:0};
+  var cage={x:L.cage[0],y:L.cage[1],w:L.cage[2],h:L.cage[3],hp:L.cage[4],falling:false,rested:false,vy:0,
+            pulleyT:null,x0:L.cage[0],y0:L.cage[1]};
   var b=newBall(angle,power), guard=0, path=[];
   while(!b.done&&guard<900){
     stepSim(b,L,cage); cageStep(cage,L,DT); guard++;
@@ -160,7 +176,7 @@ function dpr(){ return Math.min(window.devicePixelRatio||1,2); }
 function loadLevel(i){
   idx=i; level=D.levels[i];
   cage={x:level.cage[0],y:level.cage[1],w:level.cage[2],h:level.cage[3],hp:level.cage[4],
-        falling:false,rested:false,vy:0};
+        falling:false,rested:false,vy:0,pulleyT:null,x0:level.cage[0],y0:level.cage[1]};
   ball=null; shotsLeft=level.shots||3; state='aim'; dragPt=null; dragging=false;
   msg.textContent='Level '+(i+1)+' / '+D.levels.length+'  ·  drag back from the sling, release to shoot';
 }
@@ -194,6 +210,16 @@ function drawWalls(){
       ctx.beginPath(); for(var k=0;k<w[2];k+=10){ ctx.moveTo(w[0]+k,w[1]+w[3]); ctx.lineTo(w[0]+k+6,w[1]); }
       ctx.lineWidth=1; ctx.stroke(); ctx.lineWidth=2;
     }
+    else if(w[4]===4){
+      ctx.save(); ctx.translate(w[0]+w[2]/2, w[1]+w[3]/2);
+      ctx.rotate(-0.22);
+      wob(-w[2]/2,-w[3]/2,w[2]/2,-w[3]/2,i*7);
+      wob(w[2]/2,-w[3]/2,w[2]/2,w[3]/2,i*7+1);
+      wob(w[2]/2,w[3]/2,-w[2]/2,w[3]/2,i*7+2);
+      wob(-w[2]/2,w[3]/2,-w[2]/2,-w[3]/2,i*7+3);
+      ctx.beginPath(); ctx.arc(0,0,5,0,7); ctx.stroke();
+      ctx.restore();
+    }
     else if(w[4]===3){
       ctx.fillStyle='rgba(190,60,50,.14)'; ctx.fillRect(w[0],w[1],w[2],w[3]);
       box(w[0],w[1],w[2],w[3],i*7);
@@ -210,11 +236,19 @@ function drawMovers(t){
 function drawZones(){
   for(var i=0;i<level.zones.length;i++){
     var z=level.zones[i];
-    ctx.fillStyle = z[4]===0 ? 'rgba(70,120,190,.10)' : 'rgba(190,60,50,.10)';
+    ctx.fillStyle = z[4]===0 ? 'rgba(70,120,190,.10)' : (z[4]===2 ? 'rgba(150,90,190,.10)' : 'rgba(190,60,50,.10)');
     ctx.fillRect(z[0],z[1],z[2],z[3]);
-    ctx.strokeStyle = z[4]===0 ? 'rgba(70,120,190,.5)' : 'rgba(190,60,50,.5)';
+    ctx.strokeStyle = z[4]===0 ? 'rgba(70,120,190,.5)' : (z[4]===2 ? 'rgba(150,90,190,.55)' : 'rgba(190,60,50,.5)');
     ctx.lineWidth=1; ctx.setLineDash([4,6]);
     ctx.strokeRect(z[0],z[1],z[2],z[3]); ctx.setLineDash([]);
+    if(z[4]===2){
+      var mx1=z[0]+z[2]/2, my1=z[1]+z[3]/2, mr=Math.min(z[2],z[3])*0.18;
+      ctx.strokeStyle='rgba(120,70,160,.75)'; ctx.lineWidth=3;
+      ctx.beginPath(); ctx.arc(mx1,my1,mr,Math.PI,0); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(mx1-mr,my1); ctx.lineTo(mx1-mr,my1+mr*1.2);
+      ctx.moveTo(mx1+mr,my1); ctx.lineTo(mx1+mr,my1+mr*1.2); ctx.stroke();
+      ctx.lineWidth=2;
+    }
   }
 }
 function drawCage(){
