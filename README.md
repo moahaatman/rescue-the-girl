@@ -4,7 +4,7 @@ A paper-sketch slingshot puzzle game for Android. Hand-drawn ink on paper, 150 l
 
 ## Download
 
-Grab `PaperGirl-1.0.3-arm64.apk` from this repository (top of the file list).
+Grab `PaperGirl-1.0.4-arm64.apk` from this repository (top of the file list).
 
 - Android 7.0 (API 24) or newer
 - arm64 devices only (64-bit)
