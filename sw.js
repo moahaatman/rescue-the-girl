@@ -1,7 +1,7 @@
 /* Rescue The Girl - offline shell.
    Bump VERSION when index.html or the icons change; levels.json is fetched fresh
    and kept as a fallback so new rows appear without a version bump. */
-var VERSION = 'rtg-v1';
+var VERSION = 'rtg-v2';
 var SHELL = ['./', './index.html', './manifest.webmanifest',
              './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'];
 
