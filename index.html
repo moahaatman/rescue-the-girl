@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Rescue The Girl - ladder prototype</title>
+<style>
+  html,body{margin:0;height:100%;background:#22201c;overflow:hidden;
+    -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+  #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+  canvas{background:#f7f3e8;touch-action:none;display:block}
+  #msg{position:fixed;left:0;right:0;bottom:0;padding:10px 14px;color:#e8e2d4;
+    font:14px/1.35 -apple-system,system-ui,sans-serif;text-align:center;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="c"></canvas></div>
+<div id="msg"></div>
+<script>
+// PHYSICS-BEGIN
+var W=720,H=1280,GRAV=1500,DT=1/120,MAXT=6,MAXPULL=132,MAXSPEED=1760,BALLR=13;
+var SLING=[150,1076];
+
+function newBall(angle,power){
+  var sp=Math.max(0,Math.min(1,power))*MAXSPEED;
+  return {x:SLING[0]+Math.cos(angle)*26, y:SLING[1]-6+Math.sin(angle)*26,
+          vx:Math.cos(angle)*sp, vy:Math.sin(angle)*sp, r:BALLR, t:0,
+          broken:{}, cageHits:0, cageTouched:false, done:false, result:'', path:[]};
+}
+
+function collide(b,rx,ry,rw,rh,rest){
+  var nx=Math.min(Math.max(b.x,rx),rx+rw), ny=Math.min(Math.max(b.y,ry),ry+rh);
+  var dx=b.x-nx, dy=b.y-ny, d2=dx*dx+dy*dy;
+  if(d2>b.r*b.r) return 0;
+  var ux,uy,pen;
+  if(d2<1e-9){
+    var left=b.x-rx, right=rx+rw-b.x, top=b.y-ry, bottom=ry+rh-b.y;
+    var m=Math.min(Math.min(left,right),Math.min(top,bottom));
+    if(m===left){ux=-1;uy=0;pen=left+b.r;}
+    else if(m===right){ux=1;uy=0;pen=right+b.r;}
+    else if(m===top){ux=0;uy=-1;pen=top+b.r;}
+    else {ux=0;uy=1;pen=bottom+b.r;}
+  } else {
+    var d=Math.sqrt(d2); ux=dx/d; uy=dy/d; pen=b.r-d;
+  }
+  b.x+=ux*pen; b.y+=uy*pen;
+  var vn=b.vx*ux+b.vy*uy;
+  if(vn<0){
+    b.vx-=(1+rest)*vn*ux; b.vy-=(1+rest)*vn*uy;
+    b.vx*=0.985; b.vy*=0.985;
+    return -vn;
+  }
+  return 0;
+}
+
+function moverRect(m,t){
+  var off=m[5]*Math.sin(m[6]*t+m[7]);
+  return [m[0]+(m[4]===0?off:0), m[1]+(m[4]===1?off:0), m[2], m[3]];
+}
+
+function stepSim(b,L,cage){
+  if(b.done) return;
+  b.t+=DT;
+  var i,z,w,m,r;
+  for(i=0;i<L.zones.length;i++){
+    z=L.zones[i];
+    if(z[0]<=b.x&&b.x<=z[0]+z[2]&&z[1]<=b.y&&b.y<=z[1]+z[3]){
+      if(z[4]===0){ b.vx+=z[5]*DT; }
+      else { b.dead=true; b.result='hazard'; b.done=true; return; }
+    }
+  }
+  b.vy+=GRAV*DT;
+  b.x+=b.vx*DT; b.y+=b.vy*DT;
+  for(var pass=0;pass<3;pass++){
+    var any=false;
+    for(i=0;i<L.walls.length;i++){
+      if(b.broken[i]) continue;
+      w=L.walls[i];
+      var imp=collide(b,w[0],w[1],w[2],w[3], w[4]===2?1.06:0.42);
+      if(imp>0){
+        any=true;
+        if(w[4]===1&&imp>260){
+          b.broken[i]=1; b.vx*=0.62; b.vy*=0.62;
+          if(L.rope===i && cage && !cage.falling){ cage.falling=true; cage.vy=0; }
+        }
+        if(w[4]===3){ b.dead=true; b.result='hazard'; b.done=true; return; }
+      }
+    }
+    for(i=0;i<L.movers.length;i++){
+      m=L.movers[i]; r=moverRect(m,b.t);
+      if(collide(b,r[0],r[1],r[2],r[3],0.42)>0) any=true;
+    }
+    if(!any) break;
+  }
+  var cx=cage.x, cy=cage.y, cw=cage.w, ch=cage.h;
+  if(b.x+b.r>cx&&b.x-b.r<cx+cw&&b.y+b.r>cy&&b.y-b.r<cy+ch){
+    var speed=Math.sqrt(b.vx*b.vx+b.vy*b.vy);
+    if(speed>60||b.cageHits>0){
+      b.cageHits++;
+      if(!b.cageTouched){ b.cageTouched=true; }
+      if(b.cageHits>=cage.hp){ b.won=true; b.done=true; b.result='win'; return; }
+      var nx2=(b.x<cx+cw*0.5)?-1:1;
+      b.vx=Math.abs(b.vx)*0.55*nx2; b.vy=-Math.abs(b.vy)*0.45-140;
+      b.x+=nx2*(b.r+3); b.t=Math.max(b.t,MAXT-0.9);
+      b.result='cage'; b.done=true; return;
+    }
+  }
+  if(b.x<-120||b.x>W+140||b.y>H+200||b.y<-400){
+    b.dead=true; b.done=true; if(!b.result) b.result='out'; return;
+  }
+  if(b.t>MAXT){ b.done=true; if(!b.result) b.result='timeout'; }
+}
+
+function cageStep(cage,L,dt){
+  if(!cage.falling||cage.rested) return;
+  cage.vy+=GRAV*dt;
+  cage.y+=cage.vy*dt;
+  for(var i=0;i<L.walls.length;i++){
+    var w=L.walls[i];
+    if(w[4]===1) continue;
+    var overlapX = cage.x+cage.w>w[0] && cage.x<w[0]+w[2];
+    if(overlapX && cage.y+cage.h>=w[1] && cage.y+cage.h<=w[1]+w[3]+24 && cage.vy>0){
+      cage.y=w[1]-cage.h; cage.vy=0; cage.rested=true; return;
+    }
+  }
+}
+
+function simulate(L,angle,power,recordPath){
+  var cage={x:L.cage[0],y:L.cage[1],w:L.cage[2],h:L.cage[3],hp:L.cage[4],falling:false,rested:false,vy:0};
+  var b=newBall(angle,power), guard=0, path=[];
+  while(!b.done&&guard<900){
+    stepSim(b,L,cage); cageStep(cage,L,DT); guard++;
+    if(recordPath&&guard%6===0) path.push([b.x,b.y]);
+  }
+  return {ball:b,cage:cage,path:path};
+}
+// PHYSICS-END
+
+var D=null, cv=document.getElementById('c'), ctx=cv.getContext('2d');
+var msg=document.getElementById('msg');
+var scale=1, view={x:0,y:0};
+var idx=0, level=null, cage=null, ball=null, dragging=false, dragPt=null, shotsLeft=0, state='aim';
+var TOOLS={1:'slingshot',2:'knife',4:'ball',8:'magnet',16:'pulley',32:'lever'};
+
+function resize(){
+  var vw=window.innerWidth, vh=window.innerHeight;
+  scale=Math.min(vw/W, vh/H);
+  cv.width=Math.round(W*scale*dpr()); cv.height=Math.round(H*scale*dpr());
+  cv.style.width=Math.round(W*scale)+'px'; cv.style.height=Math.round(H*scale)+'px';
+  ctx.setTransform(scale*dpr(),0,0,scale*dpr(),0,0);
+}
+function dpr(){ return Math.min(window.devicePixelRatio||1,2); }
+
+function loadLevel(i){
+  idx=i; level=D.levels[i];
+  cage={x:level.cage[0],y:level.cage[1],w:level.cage[2],h:level.cage[3],hp:level.cage[4],
+        falling:false,rested:false,vy:0};
+  ball=null; shotsLeft=level.shots||3; state='aim'; dragPt=null; dragging=false;
+  msg.textContent='Level '+(i+1)+' / '+D.levels.length+'  ·  drag back from the sling, release to shoot';
+}
+
+function paper(){
+  ctx.fillStyle='#f7f3e8'; ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='rgba(120,110,90,.12)'; ctx.lineWidth=1;
+  for(var y=0;y<H;y+=46){ ctx.beginPath(); ctx.moveTo(0,y+Math.sin(y*0.03)*2); ctx.lineTo(W,y+Math.sin(y*0.05)*2); ctx.stroke(); }
+}
+function wob(x1,y1,x2,y2,seed){
+  ctx.beginPath(); var n=6;
+  for(var i=0;i<=n;i++){
+    var t=i/n, x=x1+(x2-x1)*t, y=y1+(y2-y1)*t;
+    var j=Math.sin((i+seed)*12.9898)*1.6;
+    if(i===0) ctx.moveTo(x+j,y+j); else ctx.lineTo(x+j,y+j);
+  }
+  ctx.stroke();
+}
+function box(x,y,w,h,seed){
+  wob(x,y,x+w,y,seed); wob(x+w,y,x+w,y+h,seed+1);
+  wob(x+w,y+h,x,y+h,seed+2); wob(x,y+h,x,y,seed+3);
+}
+function drawWalls(){
+  ctx.lineWidth=2; ctx.strokeStyle='#2b2a26';
+  for(var i=0;i<level.walls.length;i++){
+    var w=level.walls[i];
+    if(ball&&ball.broken[i]) continue;
+    if(w[4]===1){ ctx.setLineDash([7,7]); box(w[0],w[1],w[2],w[3],i*7); ctx.setLineDash([]); }
+    else if(w[4]===2){
+      box(w[0],w[1],w[2],w[3],i*7);
+      ctx.beginPath(); for(var k=0;k<w[2];k+=10){ ctx.moveTo(w[0]+k,w[1]+w[3]); ctx.lineTo(w[0]+k+6,w[1]); }
+      ctx.lineWidth=1; ctx.stroke(); ctx.lineWidth=2;
+    }
+    else if(w[4]===3){
+      ctx.fillStyle='rgba(190,60,50,.14)'; ctx.fillRect(w[0],w[1],w[2],w[3]);
+      box(w[0],w[1],w[2],w[3],i*7);
+    } else box(w[0],w[1],w[2],w[3],i*7);
+  }
+}
+function drawMovers(t){
+  ctx.lineWidth=2; ctx.strokeStyle='#2b2a26';
+  for(var i=0;i<level.movers.length;i++){
+    var m=moverRect(level.movers[i],t);
+    box(m[0],m[1],m[2],m[3],i*11+5);
+  }
+}
+function drawZones(){
+  for(var i=0;i<level.zones.length;i++){
+    var z=level.zones[i];
+    ctx.fillStyle = z[4]===0 ? 'rgba(70,120,190,.10)' : 'rgba(190,60,50,.10)';
+    ctx.fillRect(z[0],z[1],z[2],z[3]);
+    ctx.strokeStyle = z[4]===0 ? 'rgba(70,120,190,.5)' : 'rgba(190,60,50,.5)';
+    ctx.lineWidth=1; ctx.setLineDash([4,6]);
+    ctx.strokeRect(z[0],z[1],z[2],z[3]); ctx.setLineDash([]);
+  }
+}
+function drawCage(){
+  ctx.lineWidth=2.4; ctx.strokeStyle='#2b2a26';
+  box(cage.x,cage.y,cage.w,cage.h,31);
+  ctx.lineWidth=1.6;
+  var bars=Math.max(2,Math.round(cage.w/26));
+  for(var i=1;i<bars;i++){
+    var x=cage.x+cage.w*i/bars;
+    wob(x,cage.y+4,x,cage.y+cage.h-4,i*3);
+  }
+  var cx=cage.x+cage.w/2, cy=cage.y+cage.h*0.55;
+  ctx.beginPath(); ctx.arc(cx,cy-cage.h*0.16,cage.h*0.09,0,7); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx,cy-cage.h*0.07); ctx.lineTo(cx,cy+cage.h*0.16);
+  ctx.moveTo(cx-cage.h*0.11,cy+cage.h*0.02); ctx.lineTo(cx+cage.h*0.11,cy+cage.h*0.02);
+  ctx.moveTo(cx,cy+cage.h*0.16); ctx.lineTo(cx-cage.h*0.09,cy+cage.h*0.3);
+  ctx.moveTo(cx,cy+cage.h*0.16); ctx.lineTo(cx+cage.h*0.09,cy+cage.h*0.3);
+  ctx.stroke();
+}
+function drawSling(){
+  ctx.strokeStyle='#2b2a26'; ctx.lineWidth=3;
+  wob(SLING[0]-16,SLING[1]+40,SLING[0],SLING[1],7);
+  wob(SLING[0]+16,SLING[1]+40,SLING[0],SLING[1],9);
+  wob(SLING[0],SLING[1]+40,SLING[0],SLING[1]-6,11);
+}
+function drawBall(b){
+  ctx.fillStyle='#2b2a26';
+  ctx.beginPath(); ctx.arc(b.x,b.y,b.r,0,7); ctx.fill();
+}
+function drawHint(){
+  if(state!=='aim'||!level.shot) return;
+  var sim=simulate(level,level.shot[0],level.shot[1],true);
+  ctx.strokeStyle='rgba(90,140,90,.45)'; ctx.lineWidth=2; ctx.setLineDash([2,9]);
+  ctx.beginPath(); ctx.moveTo(SLING[0],SLING[1]);
+  for(var i=0;i<sim.path.length;i++) ctx.lineTo(sim.path[i][0],sim.path[i][1]);
+  ctx.stroke(); ctx.setLineDash([]);
+}
+function drawHud(){
+  var tools=level.tools||1, x=18, y=18;
+  ctx.lineWidth=2; ctx.strokeStyle='#2b2a26';
+  for(var bit in TOOLS){
+    var b=+bit; if(!(tools&b)) continue;
+    ctx.strokeRect(x,y,46,46);
+    ctx.beginPath();
+    if(b===1){ ctx.moveTo(x+12,y+34); ctx.lineTo(x+23,y+16); ctx.lineTo(x+34,y+34); ctx.moveTo(x+23,y+16); ctx.lineTo(x+23,y+8); }
+    else if(b===2){ ctx.moveTo(x+12,y+34); ctx.lineTo(x+32,y+12); ctx.moveTo(x+14,y+30); ctx.lineTo(x+18,y+36); }
+    else if(b===4){ ctx.arc(x+23,y+23,11,0,7); }
+    else if(b===8){ ctx.moveTo(x+14,y+14); ctx.lineTo(x+32,y+14); ctx.moveTo(x+14,y+32); ctx.lineTo(x+32,y+32); ctx.moveTo(x+18,y+18); ctx.lineTo(x+28,y+28); }
+    else if(b===16){ ctx.arc(x+23,y+16,8,0,7); ctx.moveTo(x+23,y+24); ctx.lineTo(x+23,y+34); ctx.moveTo(x+15,y+34); ctx.lineTo(x+31,y+34); }
+    else if(b===32){ ctx.moveTo(x+10,y+30); ctx.lineTo(x+36,y+22); ctx.moveTo(x+23,y+26); ctx.lineTo(x+23,y+38); }
+    ctx.stroke();
+    x+=54;
+  }
+  ctx.font='600 20px -apple-system,system-ui,sans-serif';
+  ctx.fillStyle='#2b2a26'; ctx.textAlign='right';
+  ctx.fillText('shots '+(shotsLeft>0?shotsLeft:0), W-18, 44);
+  ctx.textAlign='left';
+}
+
+var acc=0, last=0, tAnim=0;
+function frame(ts){
+  if(!last) last=ts;
+  var dt=Math.min(0.05,(ts-last)/1000); last=ts;
+  tAnim+=dt;
+  if(ball&&!ball.done){
+    acc+=dt;
+    var guard=0;
+    while(acc>=DT&&guard<240){ stepSim(ball,level,cage); cageStep(cage,level,DT); acc-=DT; guard++; }
+    if(ball.done) endShot();
+  }
+  render();
+  requestAnimationFrame(frame);
+}
+function render(){
+  paper(); drawZones(); drawWalls(); drawMovers(tAnim); drawCage(); drawSling();
+  if(state==='aim') drawHint();
+  if(ball) drawBall(ball);
+  if(dragging&&dragPt){
+    ctx.strokeStyle='rgba(43,42,38,.6)'; ctx.lineWidth=2; ctx.setLineDash([6,6]);
+    ctx.beginPath(); ctx.moveTo(SLING[0],SLING[1]); ctx.lineTo(dragPt[0],dragPt[1]); ctx.stroke();
+    ctx.setLineDash([]);
+    var dx=SLING[0]-dragPt[0], dy=SLING[1]-dragPt[1];
+    var p=Math.min(1,Math.sqrt(dx*dx+dy*dy)/MAXPULL);
+    ctx.beginPath(); ctx.arc(dragPt[0],dragPt[1],8+p*10,0,7); ctx.stroke();
+  }
+  drawHud();
+  if(state==='win'){
+    ctx.fillStyle='rgba(247,243,232,.86)'; ctx.fillRect(0,H/2-90,W,180);
+    ctx.fillStyle='#2b2a26'; ctx.textAlign='center';
+    ctx.font='700 46px -apple-system,system-ui,sans-serif';
+    ctx.fillText('rescued', W/2, H/2-6);
+    ctx.font='600 24px -apple-system,system-ui,sans-serif';
+    ctx.fillText('tap for the next level', W/2, H/2+44);
+    ctx.textAlign='left';
+  } else if(state==='fail'){
+    ctx.fillStyle='rgba(247,243,232,.86)'; ctx.fillRect(0,H/2-90,W,180);
+    ctx.fillStyle='#2b2a26'; ctx.textAlign='center';
+    ctx.font='700 42px -apple-system,system-ui,sans-serif';
+    ctx.fillText('not yet', W/2, H/2-6);
+    ctx.font='600 24px -apple-system,system-ui,sans-serif';
+    ctx.fillText('tap to try again', W/2, H/2+44);
+    ctx.textAlign='left';
+  }
+}
+function endShot(){
+  if(ball.won){ state='win'; msg.textContent='Level '+(idx+1)+' cleared.'; return; }
+  shotsLeft--;
+  if(shotsLeft<=0||ball.dead&&ball.result==='hazard'){ state='fail'; msg.textContent='Out of shots. Tap to retry.'; }
+  else { state='aim'; ball=null; msg.textContent='Shots left: '+shotsLeft+'  ·  drag back from the sling'; }
+}
+function toWorld(ev){
+  var r=cv.getBoundingClientRect();
+  var cx=(ev.touches?ev.touches[0].clientX:ev.clientX);
+  var cy=(ev.touches?ev.touches[0].clientY:ev.clientY);
+  return [(cx-r.left)/scale,(cy-r.top)/scale];
+}
+cv.addEventListener('pointerdown',function(ev){
+  ev.preventDefault();
+  if(state==='win'){ loadLevel(Math.min(idx+1,D.levels.length-1)); return; }
+  if(state==='fail'){ loadLevel(idx); return; }
+  var p=toWorld(ev);
+  if(state!=='aim'||shotsLeft<=0) return;
+  dragging=true; dragPt=p; cv.setPointerCapture(ev.pointerId);
+});
+cv.addEventListener('pointermove',function(ev){
+  if(!dragging) return;
+  ev.preventDefault();
+  dragPt=toWorld(ev);
+});
+cv.addEventListener('pointerup',function(ev){
+  if(!dragging) return;
+  dragging=false; ev.preventDefault();
+  var p=toWorld(ev);
+  var dx=SLING[0]-p[0], dy=SLING[1]-p[1];
+  var dist=Math.sqrt(dx*dx+dy*dy);
+  if(dist<18){ dragPt=null; return; }
+  var angle=Math.atan2(dy,dx);
+  var power=Math.min(1,dist/MAXPULL);
+  ball=newBall(angle,power); acc=0; state='fly'; dragPt=null;
+  msg.textContent='in the air';
+});
+cv.addEventListener('pointercancel',function(){ dragging=false; dragPt=null; });
+window.addEventListener('resize',resize);
+window.addEventListener('keydown',function(e){
+  if(e.key==='ArrowRight'){ loadLevel(Math.min(idx+1,D.levels.length-1)); }
+  if(e.key==='ArrowLeft'){ loadLevel(Math.max(0,idx-1)); }
+  if(e.key==='r'){ loadLevel(idx); }
+});
+
+fetch('levels.json').then(function(r){return r.json();}).then(function(d){
+  D=d; resize(); loadLevel(0); requestAnimationFrame(frame);
+}).catch(function(e){
+  msg.textContent='could not load levels.json: '+e;
+});
+resize();
+</script>
+</body>
+</html>
