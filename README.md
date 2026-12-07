@@ -10,7 +10,7 @@ sha256 `349e5e9fd2078c02e2a8d084d05ed4a9321f914ba3c5e53eb0b7788ebfb69661`
 
 Unity 6000.3.30f1, **Mono scripting backend**, **armeabi-v7a only (32-bit)**, Android 7.1 (API 25) and up, portrait.
 
-This build carries the chapter work: 13 level rows proven winnable in seven chapters (knife, lever, ball, mirror, fan, rubber, tnt), each with the new engine pieces behind it (mirror, rubber band, TNT, fire, fold, eraser, catch zone, fan zone), plus the Arabic UI, the text atlas, the voice clips and the tool HUD row.
+This build carries the chapter work: 13 level rows in seven chapters (knife, lever, ball, mirror, fan, rubber, tnt), each one proven winnable with its winning window inside the build band, plus the new engine pieces behind them (mirror, rubber band, TNT, fire, fold, eraser, catch zone, fan zone), the Arabic UI, the text atlas, the voice clips and the tool HUD row. Being winnable is not the same as needing the mechanic: an audit that neutralises a chapter's mechanic and re-solves the row passes 3 of the 14 rows built so far, so the chapter ladder is still being redesigned and the number of levels with a proven necessary mechanic is 3, not 13.
 
 Three things are true of this build and were not true of fix17, and they are stated here rather than left to be discovered:
 
