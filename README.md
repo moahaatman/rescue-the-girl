@@ -8,7 +8,7 @@ A paper-sketch slingshot puzzle. This repository publishes the builds.
 
 sha256 `349e5e9fd2078c02e2a8d084d05ed4a9321f914ba3c5e53eb0b7788ebfb69661`
 
-Unity 6000.3.30f1, **Mono scripting backend**, arm64-v8a and armeabi-v7a, Android 7.1 (API 25) and up, portrait.
+Unity 6000.3.30f1, **Mono scripting backend**, **armeabi-v7a only (32-bit)**, Android 7.1 (API 25) and up, portrait.
 
 This build carries the chapter work: 13 level rows proven winnable in seven chapters (knife, lever, ball, mirror, fan, rubber, tnt), each with the new engine pieces behind it (mirror, rubber band, TNT, fire, fold, eraser, catch zone, fan zone), plus the Arabic UI, the text atlas, the voice clips and the tool HUD row.
 
@@ -17,6 +17,7 @@ Three things are true of this build and were not true of fix17, and they are sta
 - It is built with **Mono**, not IL2CPP. That was forced by the build machine: the 7.7 GiB box kills the IL2CPP compiler (exit code 137, out of memory) partway through generating the C++ for the assemblies, and it has no swap to fall back on. Mono needs far less memory, so the APK is larger and a little slower at runtime.
 - It was built with **Unity 6000.3.30f1** on the Simular box, not 6000.2.15f1 on Kaggle, so the engine version differs from every earlier build here.
 - The minimum Android version is **API 25 (7.1)**, because Unity 6.3 rejects the API 24 setting fix17 used.
+- **This APK is 32-bit only.** Player Settings asks for ARMv7 and ARM64, but Unity 6.3's Mono backend builds ARMv7 and silently leaves ARM64 out: the package holds eight libraries, all under lib/armeabi-v7a, and no lib/arm64-v8a at all. ARM64 needs the IL2CPP backend, and IL2CPP could not be built here: the build machine has 7.7 GiB of RAM and no swap, and the compiler is killed (exit code 137) while generating the C++, even with a single worker, ARM64 alone and managed stripping on. A phone that refuses 32-bit-only packages will not install this build.
 
 Not installed or run on a device. What was checked is the package itself: the version name inside the manifest reads 1.0.6-fix19, the packaged resources carry the text atlas, the voice clips and the intro, both ABIs are present, and the file re-downloads from this repository at the same size and the same sha256. Nothing here says it was tested on a phone.
 
