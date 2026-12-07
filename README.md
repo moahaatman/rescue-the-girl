@@ -4,15 +4,25 @@ A paper-sketch slingshot puzzle. This repository publishes the builds.
 
 ## The APK
 
-**PaperGirl-1.0.6-fix17.apk** — 33,130,158 bytes
+**PaperGirl-1.0.6-fix19.apk** — 28,449,803 bytes
 
-sha256 `2f2d765ad9d4f14c416285f1842e2857ccd6537250271e80097ce75b1806066e`
+sha256 `349e5e9fd2078c02e2a8d084d05ed4a9321f914ba3c5e53eb0b7788ebfb69661`
 
-Unity 6, IL2CPP, arm64-v8a and armeabi-v7a, Android 7.0 (API 24) and up, portrait.
+Unity 6000.3.30f1, **Mono scripting backend**, arm64-v8a and armeabi-v7a, Android 7.1 (API 25) and up, portrait.
 
-This build carries all 177 level rows, the Arabic UI, the voice clips and the tool HUD row (slingshot, knife, ball, magnet, pulley, lever).
+This build carries the chapter work: 13 level rows proven winnable in seven chapters (knife, lever, ball, mirror, fan, rubber, tnt), each with the new engine pieces behind it (mirror, rubber band, TNT, fire, fold, eraser, catch zone, fan zone), plus the Arabic UI, the text atlas, the voice clips and the tool HUD row.
 
-Not installed or run on a device. What was checked is the package itself: the version name inside the manifest reads 1.0.6-fix17, the file re-downloads at the same size and sha256, and both ABIs are present. Nothing here says it was tested on a phone.
+Three things are true of this build and were not true of fix17, and they are stated here rather than left to be discovered:
+
+- It is built with **Mono**, not IL2CPP. That was forced by the build machine: the 7.7 GiB box kills the IL2CPP compiler (exit code 137, out of memory) partway through generating the C++ for the assemblies, and it has no swap to fall back on. Mono needs far less memory, so the APK is larger and a little slower at runtime.
+- It was built with **Unity 6000.3.30f1** on the Simular box, not 6000.2.15f1 on Kaggle, so the engine version differs from every earlier build here.
+- The minimum Android version is **API 25 (7.1)**, because Unity 6.3 rejects the API 24 setting fix17 used.
+
+Not installed or run on a device. What was checked is the package itself: the version name inside the manifest reads 1.0.6-fix19, the packaged resources carry the text atlas, the voice clips and the intro, both ABIs are present, and the file re-downloads from this repository at the same size and the same sha256. Nothing here says it was tested on a phone.
+
+### Earlier build
+
+**PaperGirl-1.0.6-fix17.apk** — 33,130,158 bytes, sha256 `2f2d765ad9d4f14c416285f1842e2857ccd6537250271e80097ce75b1806066e`. Unity 6, IL2CPP, arm64-v8a and armeabi-v7a, API 24 and up. It carries the 177-row ladder but no text atlas, so its UI text does not draw.
 
 ## Play the ladder in a browser (prototype)
 
