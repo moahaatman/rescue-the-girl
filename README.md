@@ -18,11 +18,17 @@ This build carries **28 level rows across 9 chapters**: knife 1, magnet 7, ball 
 - the straight line from the sling to the cage fails at every power, so the shortest path is not the answer;
 - with the chapter's mechanic removed from the row, no shot wins that also wins with the mechanic in place. This is the test that matters: it is what separates a level that needs its mechanic from one where the mechanic is decoration.
 
-Six chapters are empty in this build, each named with its reason rather than filled with a row that did not pass:
+Six chapters are empty in this build, each named with its reason rather than filled with a row that did not pass.
 
-- **pulley** and **lever**: their mechanic moves the cage rather than bending the ball, and every layout tried still let a plain shot reach the cage.
+**Two of the fifteen planned mechanics do not exist in the engine at all**, and that is a gap in the game, not a slow generator:
+
+- **ink has no tool.** The player's tools are the six in the HUD (sling, knife, ball, magnet, pulley, lever) and a level can only hold the ten wall types and the four zones. There is no ink object, no drawn line, and nothing a player can draw. No ink row can be built until that mechanic is written into the engine.
+- **pulley has no trigger.** The only cage motion the engine offers for a pulley is a scripted ride on the level clock: nothing in the row releases it, so the cage moves whether the player shoots or waits. The result then depends on when the player lets go, the winning window cannot be measured, and this build does not publish a number it cannot measure.
+
+That leaves **13 of 15 mechanics present in the engine**. The other four empty chapters are present in the engine but have no row that passed:
+
+- **lever**: the engine does have the plank (the cage falls and slides once a wall breaks), but no layout yet keeps the cage out of reach while it hangs and still fails the straight shot at every power.
 - **combined**: the generator produced seven candidates and all seven failed the removal test.
-- **ink**: the physics model has no drawn line, so an ink row cannot be proven here at all.
 - **catch**: 271 to 292 of every 240-try run produced no layout in which the stored shot wins.
 - **fold**: 55 to 66 of every 240 tries left the mechanic unnecessary.
 
