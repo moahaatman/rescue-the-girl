@@ -27,7 +27,7 @@ Six chapters are empty in this build, each named with its reason rather than fil
 
 That leaves **13 of 15 mechanics present in the engine**. The other four empty chapters are present in the engine but have no row that passed:
 
-- **lever**: the engine does have the plank (the cage falls and slides once a wall breaks), but no layout yet keeps the cage out of reach while it hangs and still fails the straight shot at every power.
+- **lever**: the engine does have the plank (the cage falls and slides once a wall breaks), and a layout was built for it: the cage hangs in a closed pocket whose floor is a glass shelf, the shot breaks the shelf on its way up, and the cage slides away to where that shot comes down. Fifty-three complete rows passed every other test and all fifty-three failed the straight-shot rule, because the shot that breaks the shelf is necessarily underneath the cage and meets it on the way down. That is a conflict between the mechanic and the rule, not a shortage of tries.
 - **combined**: the generator produced seven candidates and all seven failed the removal test.
 - **catch**: 271 to 292 of every 240-try run produced no layout in which the stored shot wins.
 - **fold**: 55 to 66 of every 240 tries left the mechanic unnecessary.
