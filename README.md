@@ -4,13 +4,29 @@ A paper-sketch slingshot puzzle. This repository publishes the builds.
 
 ## The APK
 
-**PaperGirl-1.0.6-fix19.apk** — 28,449,803 bytes
+**PaperGirl-1.0.6-fix20.apk** — 28,450,759 bytes
 
-sha256 `349e5e9fd2078c02e2a8d084d05ed4a9321f914ba3c5e53eb0b7788ebfb69661`
+sha256 `6ef0a82f68a6ceaf3620afb17095090d2d2780b08cb1fda97e5dc785514505f8`
 
 Unity 6000.3.30f1, **Mono scripting backend**, **armeabi-v7a only (32-bit)**, Android 7.1 (API 25) and up, portrait.
 
-This build carries the chapter work: 13 level rows in seven chapters (knife, lever, ball, mirror, fan, rubber, tnt), each one proven winnable with its winning window inside the build band, plus the new engine pieces behind them (mirror, rubber band, TNT, fire, fold, eraser, catch zone, fan zone), the Arabic UI, the text atlas, the voice clips and the tool HUD row. Being winnable is not the same as needing the mechanic: an audit that neutralises a chapter's mechanic and re-solves the row passes 3 of the 14 rows built so far, so the chapter ladder is still being redesigned and the number of levels with a proven necessary mechanic is 3, not 13.
+This build carries **28 level rows across 9 chapters**: knife 1, magnet 7, ball 4, mirror 4, fan 4, rubber 3, tnt 3, fire 1, eraser 1. Every row was measured, not eyeballed, against a 966-shot sweep of angles and powers on the same fixed-step physics the game runs:
+
+- the stored shot wins the row;
+- the winning window is between 4 and 25 percent of that sweep (narrower is a fluke, wider is a level that solves itself);
+- nothing overlaps the cage;
+- the straight line from the sling to the cage fails at every power, so the shortest path is not the answer;
+- with the chapter's mechanic removed from the row, no shot wins that also wins with the mechanic in place. This is the test that matters: it is what separates a level that needs its mechanic from one where the mechanic is decoration.
+
+Six chapters are empty in this build, each named with its reason rather than filled with a row that did not pass:
+
+- **pulley** and **lever**: their mechanic moves the cage rather than bending the ball, and every layout tried still let a plain shot reach the cage.
+- **combined**: the generator produced seven candidates and all seven failed the removal test.
+- **ink**: the physics model has no drawn line, so an ink row cannot be proven here at all.
+- **catch**: 271 to 292 of every 240-try run produced no layout in which the stored shot wins.
+- **fold**: 55 to 66 of every 240 tries left the mechanic unnecessary.
+
+What is not claimed: no row and no build here was played on a phone. The proofs are on the physics model (1/120 s steps, three-pass collision, breakable walls, movers, zones), which does not model the frame loop, hit-stop, preview state or the mover clock.
 
 Three things are true of this build and were not true of fix17, and they are stated here rather than left to be discovered:
 
@@ -19,7 +35,7 @@ Three things are true of this build and were not true of fix17, and they are sta
 - The minimum Android version is **API 25 (7.1)**, because Unity 6.3 rejects the API 24 setting fix17 used.
 - **This APK is 32-bit only.** Player Settings asks for ARMv7 and ARM64, but Unity 6.3's Mono backend builds ARMv7 and silently leaves ARM64 out: the package holds eight libraries, all under lib/armeabi-v7a, and no lib/arm64-v8a at all. ARM64 needs the IL2CPP backend, and IL2CPP could not be built here: the build machine has 7.7 GiB of RAM and no swap, and the compiler is killed (exit code 137) while generating the C++, even with a single worker, ARM64 alone and managed stripping on. A phone that refuses 32-bit-only packages will not install this build.
 
-Not installed or run on a device. What was checked is the package itself: the version name inside the manifest reads 1.0.6-fix19, the packaged resources carry the text atlas, the voice clips and the intro, both ABIs are present, and the file re-downloads from this repository at the same size and the same sha256. Nothing here says it was tested on a phone.
+Not installed or run on a device. What was checked is the package itself: the version name inside the manifest reads 1.0.6-fix20, the packaged resources carry the text atlas, the voice clips and the intro, lib/ holds eight libraries and every one of them is under lib/armeabi-v7a, and the file re-downloads from this repository at the same size and the same sha256. Nothing here says it was tested on a phone.
 
 ### Earlier build
 
